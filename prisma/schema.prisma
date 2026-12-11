@@ -1,0 +1,116 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Course {
+  id              String           @id @default(cuid())
+  name            String
+  code            String
+  semester        String
+  examDuration    String           @default("3 Hours")
+  maxMarks        Int              @default(60)
+  institutionName String?          @default("St. Joseph’s College of Engineering and Technology, Palai")
+  examTitle       String?          @default("End Semester Degree Examination")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  courseOutcomes  CourseOutcome[]
+  knowledgeLevels KnowledgeLevel[]
+  modules         Module[]
+  questions       Question[]
+  questionPapers  QuestionPaper[]
+}
+
+model CourseOutcome {
+  id          String   @id @default(cuid())
+  courseId    String
+  code        String
+  description String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+}
+
+model KnowledgeLevel {
+  id          String   @id @default(cuid())
+  courseId    String
+  code        String
+  name        String
+  description String?  @default("")
+  verbs       String?  @default("")
+  weightage   Float    @default(0)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+}
+
+model Module {
+  id           String      @id @default(cuid())
+  courseId     String
+  number       Int
+  title        String
+  syllabusText String
+  coMappings   String      @default("")
+  course       Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parts        Part[]
+  questions    Question[]
+
+  @@unique([courseId, number])
+}
+
+model Part {
+  id        String     @id @default(cuid())
+  moduleId  String
+  label     String
+  title     String
+  topics    String
+  order     Int        @default(1)
+  module    Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([moduleId, label])
+}
+
+model Question {
+  id             String        @id @default(cuid())
+  courseId       String
+  moduleId       String
+  partId         String?
+  partLabel      String
+  text           String
+  marks          Int
+  co             String
+  knowledgeLevel String
+  status         String        @default("draft")
+  source         String        @default("AI")
+  answerOutline  String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  course         Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module         Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  part           Part?         @relation(fields: [partId], references: [id], onDelete: SetNull)
+
+  @@index([courseId, moduleId, partLabel, marks])
+}
+
+model QuestionPaper {
+  id                  String   @id @default(cuid())
+  courseId            String
+  setName             String
+  selectedQuestionIds String
+  partPairings        String
+  paperConfig         String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  course              Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId])
+}
